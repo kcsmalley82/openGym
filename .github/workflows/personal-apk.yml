@@ -1,0 +1,94 @@
+# A personal Android build of this fork: "openGym KC", installed next to the official app
+# (applicationId ch.duartesantos.opengym.kc) and updated by its own in-app updater from this
+# fork's releases (VITE_UPDATE_REPO).
+#
+# One-time setup on GitHub: Settings → Secrets and variables → Actions → New repository secret
+#   KC_KEYSTORE_PASSWORD   a long password you keep somewhere safe
+# The first run makes the signing key (frontend/android/kc-release.p12, encrypted with that
+# password) and commits it. Every later build is signed with it, so updates install over the app.
+# Lose the password and the next build can't update the installed app.
+name: Personal APK
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths-ignore: ['docs/**', '**/*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: personal-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      KS_PASS: ${{ secrets.KC_KEYSTORE_PASSWORD }}
+      KS: frontend/android/kc-release.p12
+    steps:
+      - name: Signing password set?
+        run: |
+          if [ -z "$KS_PASS" ]; then
+            echo "::error::Add the KC_KEYSTORE_PASSWORD secret (Settings → Secrets and variables → Actions) and run again."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Make the signing key (first run only)
+        run: |
+          if [ ! -f "$KS" ]; then
+            keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$KS" -storepass "$KS_PASS" \
+              -alias kc -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=openGym KC"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$KS"
+            git commit -m "Add the personal APK signing key (encrypted) [skip ci]"
+            git push
+          fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: frontend
+      - name: Phone bundle + cap sync
+        working-directory: frontend
+        env:
+          VITE_UPDATE_REPO: ${{ github.repository }}
+        run: npm run build:mobile
+      - name: Name the app "openGym KC"
+        run: sed -i 's|>openGym</string>|>openGym KC</string>|g' frontend/android/app/src/main/res/values/strings.xml
+      - name: Build and sign
+        working-directory: frontend/android
+        run: |
+          ./gradlew --no-daemon assembleSideloadRelease -Ppersonal
+          VER="$(node -p "require('../package.json').version")"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$BT/zipalign" -f -p 4 app/build/outputs/apk/sideload/release/app-sideload-release-unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks "$GITHUB_WORKSPACE/$KS" --ks-pass env:KS_PASS --ks-key-alias kc \
+            --out "$GITHUB_WORKSPACE/openGym-$VER.apk" aligned.apk
+          cd "$GITHUB_WORKSPACE"
+          sha256sum "openGym-$VER.apk" > "openGym-$VER.apk.sha256"
+          echo "VER=$VER" >> "$GITHUB_ENV"
+      - name: Publish as release v${{ env.VER }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$VER"
+          NOTES="openGym KC, built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Download openGym-$VER.apk on your phone and open it."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes "$NOTES" --target "$GITHUB_SHA"
+            gh release upload "$TAG" "openGym-$VER.apk" "openGym-$VER.apk.sha256" --clobber
+          else
+            gh release create "$TAG" "openGym-$VER.apk" "openGym-$VER.apk.sha256" \
+              --title "openGym KC $VER" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi

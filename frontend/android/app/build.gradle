@@ -59,6 +59,9 @@ android {
             dimension = "channel"
             isDefault = true
             buildConfigField "String", "CHANNEL", '"sideload"'
+            // -Ppersonal: a personal build from a fork (personal-apk.yml) that installs next to the
+            // official app instead of over it.
+            if (project.hasProperty('personal')) applicationIdSuffix ".kc"
             buildConfigField "boolean", "BACKGROUND_LOCATION", "true"
         }
         play {
