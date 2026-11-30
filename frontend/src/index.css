@@ -4339,6 +4339,36 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cp-next{width:100%;display:flex;flex-direction:column;gap:8px}
 .cp-next-h{margin:6px 2px 0;font-size:var(--fs-subhead);font-weight:600;color:var(--label-dim)}
 .cp-result>.btn:last-child{margin-top:auto}
+/* Ride mode (lib/ride.js): a cycling class, the whole screen in the step's colour. */
+.cp-ride{--ride:var(--surface);--ride-ink:#fff;background:var(--ride);color:var(--ride-ink);transition:background .4s}
+.cp-ride.ride-blue{--ride:#1e6fd9}
+.cp-ride.ride-green{--ride:#1f9d55}
+.cp-ride.ride-yellow{--ride:#f2c200;--ride-ink:#111}
+.cp-ride.ride-red{--ride:#d92d20}
+.cp-ride.is-prep{--ride:var(--surface);--ride-ink:var(--label)}
+.cp-ride .iconbtn{background:rgba(0,0,0,.22);color:inherit}
+.cp-ride .cp-top-t{color:inherit}
+/* the colour fills the whole screen, not only the centred column */
+.cp-screen:has(> .cp-ride){background:#1c1c1e}
+.cp-screen:has(> .ride-blue){background:#1e6fd9}
+.cp-screen:has(> .ride-green){background:#1f9d55}
+.cp-screen:has(> .ride-yellow){background:#f2c200}
+.cp-screen:has(> .ride-red){background:#d92d20}
+.cp-screen:has(> .cp-ride.is-prep){background:var(--surface)}
+.ride-main{display:flex;flex-direction:column;align-items:center;gap:4px;margin:auto 0 8px}
+.ride-level{font-size:var(--fs-title2);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.ride-time{font-size:clamp(5rem,30vw,10rem);font-weight:800;line-height:1;letter-spacing:-.04em}
+.ride-sub{font-size:var(--fs-headline);opacity:.85}
+.ride-seg{font-size:var(--fs-headline);font-weight:600;text-align:center;opacity:.9}
+.ride-song{display:flex;align-items:center;gap:8px;max-width:100%;min-height:44px;padding:6px 14px;border-radius:999px;
+  background:rgba(0,0,0,.22);color:inherit;font-size:var(--fs-subhead);text-align:start}
+.ride-song span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ride-next{display:flex;align-items:center;gap:8px;margin:12px 0 auto;font-size:var(--fs-callout)}
+.ride-next .cp-kicker{color:inherit;opacity:.8}
+.ride-dot{width:14px;height:14px;border-radius:50%;background:var(--ride);border:2px solid rgba(255,255,255,.8)}
+.ride-dot.ride-blue{--ride:#1e6fd9}.ride-dot.ride-green{--ride:#1f9d55}.ride-dot.ride-yellow{--ride:#f2c200}.ride-dot.ride-red{--ride:#d92d20}
+.cp-ride .cp-side{background:rgba(0,0,0,.22);color:inherit}
+.cp-ride .cp-main{background:rgba(0,0,0,.4);color:#fff}
 @media (prefers-reduced-motion: reduce){.cp-screen{animation:none}}
 @media (max-height:640px){.cp-media{width:min(100%,34vh)}.cp-clock{width:min(60vw,32vh)}}
 /* The circuit's card in the workout (views/Workout.jsx CircuitCard). */
