@@ -26,7 +26,7 @@ function install() {
   st.routines = [{ id: 'r', name: 'Ride', ex: [] }]
   st.workouts = []
   st.active = { id: 'w', d: '2026-11-30', start: Date.now(), routineIds: ['r'], routineId: 'r', name: 'Ride', bw: null, cur: 0,
-    entries: [step('c_e', 60, 'Warm-Up — I\'m Coming Out - Diana Ross'), step('c_h', 120, 'Segment 1 · Hill Climb — Codec - Zedd'), step('c_e', 30)] }
+    entries: [step('c_e', 60, 'Warm-Up — I\'m Coming Out - Diana Ross https://open.spotify.com/playlist/39m9E8txtdNfaHkhQyVEPn'), step('c_h', 120, 'Segment 1 · Hill Climb — Codec - Zedd'), step('c_e', 30)] }
   useStore.setState({ S: st, user: null })
 }
 
@@ -48,6 +48,8 @@ describe('ride mode', () => {
     act(() => root.render(<CircuitPlayer />))
     // get ready: neutral, the first step's level below
     expect(document.querySelector('.cp-ride.is-prep')).toBeTruthy()
+    // get ready offers the class playlist, the song without its link
+    expect([...document.querySelectorAll('.ride-song')].map(b => b.textContent)).toEqual(['I\'m Coming Out - Diana Ross', 'Spotify playlist'])
     act(() => { vi.setSystemTime(1_000_000 + PREP_SEC * 1000 + 61_000); useCircuit.getState().tick() })
     act(() => root.render(<CircuitPlayer />))
     act(() => vi.advanceTimersByTime(250))   // the player's own clock catches up

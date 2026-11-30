@@ -21,9 +21,14 @@ export function carryNotes(notes) {
   return notes.map(n => (last = (typeof n === 'string' && n.trim()) ? n.trim() : last))
 }
 
-/** "Segment 2 · Hill Climb — Song" → { title: 'Segment 2 · Hill Climb', song: 'Song' }. */
+const PLAYLIST = /\s*https:\/\/open\.spotify\.com\/playlist\/[A-Za-z0-9]+/
+
+/** The class's Spotify playlist: the first playlist link in any of its notes, or ''. */
+export const playlistUrl = notes => (notes.map(n => PLAYLIST.exec(String(n || ''))).find(Boolean)?.[0] || '').trim()
+
+/** "Segment 2 · Hill Climb — Song" → { title: 'Segment 2 · Hill Climb', song: 'Song' }. A playlist link is left out. */
 export function splitNote(note) {
-  const s = String(note || '')
+  const s = String(note || '').replace(PLAYLIST, '')
   const i = s.lastIndexOf(' — ')
   return i < 0 ? { title: s, song: '' } : { title: s.slice(0, i), song: s.slice(i + 3) }
 }

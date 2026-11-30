@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rideColour, rideLevel, isRide, carryNotes, splitNote, spotifySearchUrl, rideLeft } from './ride.js'
+import { rideColour, rideLevel, isRide, carryNotes, splitNote, spotifySearchUrl, rideLeft, playlistUrl } from './ride.js'
 import { startRun } from './circuit.js'
 
 describe('ride', () => {
@@ -17,6 +17,10 @@ describe('ride', () => {
     expect(splitNote('Warm-up')).toEqual({ title: 'Warm-up', song: '' })
     expect(spotifySearchUrl('Get Lost / Feel It Still')).toBe('https://open.spotify.com/search/Get%20Lost')
     expect(spotifySearchUrl('')).toBe('')
+    const pl = 'https://open.spotify.com/playlist/39m9E8txtdNfaHkhQyVEPn'
+    expect(playlistUrl([undefined, 'Warm-Up — Song ' + pl, 'x'])).toBe(pl)
+    expect(playlistUrl(['a', ''])).toBe('')
+    expect(splitNote('Warm-Up — Song ' + pl)).toEqual({ title: 'Warm-Up', song: 'Song' })
   })
   it('counts the time left in the whole ride', () => {
     const stations = [{ mode: 'time', sec: 60 }, { mode: 'time', sec: 30 }, { mode: 'time', sec: 90 }]
