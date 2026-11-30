@@ -35,6 +35,8 @@ android {
     }
     buildTypes {
         release {
+            // -Ppersonal: pairs with the personal phone build (app/build.gradle, ".kc").
+            if (project.hasProperty('personal')) applicationIdSuffix ".kc"
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
         }

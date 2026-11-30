@@ -70,12 +70,16 @@ jobs:
       - name: Build and sign
         working-directory: frontend/android
         run: |
-          ./gradlew --no-daemon assembleSideloadRelease -Ppersonal
+          ./gradlew --no-daemon assembleSideloadRelease :wear:assembleRelease -Ppersonal
           VER="$(node -p "require('../package.json').version")"
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           "$BT/zipalign" -f -p 4 app/build/outputs/apk/sideload/release/app-sideload-release-unsigned.apk aligned.apk
           "$BT/apksigner" sign --ks "$GITHUB_WORKSPACE/$KS" --ks-pass env:KS_PASS --ks-key-alias kc \
             --out "$GITHUB_WORKSPACE/openGym-$VER.apk" aligned.apk
+          # The Wear OS app, same key and ".kc" id, so the Data Layer links it to the phone app.
+          "$BT/zipalign" -f -p 4 wear/build/outputs/apk/release/wear-release-unsigned.apk wear-aligned.apk
+          "$BT/apksigner" sign --ks "$GITHUB_WORKSPACE/$KS" --ks-pass env:KS_PASS --ks-key-alias kc \
+            --out "$GITHUB_WORKSPACE/openGym-Wear-$VER.apk" wear-aligned.apk
           cd "$GITHUB_WORKSPACE"
           sha256sum "openGym-$VER.apk" > "openGym-$VER.apk.sha256"
           echo "VER=$VER" >> "$GITHUB_ENV"
@@ -87,8 +91,8 @@ jobs:
           NOTES="openGym KC, built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Download openGym-$VER.apk on your phone and open it."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --notes "$NOTES" --target "$GITHUB_SHA"
-            gh release upload "$TAG" "openGym-$VER.apk" "openGym-$VER.apk.sha256" --clobber
+            gh release upload "$TAG" "openGym-$VER.apk" "openGym-$VER.apk.sha256" "openGym-Wear-$VER.apk" --clobber
           else
-            gh release create "$TAG" "openGym-$VER.apk" "openGym-$VER.apk.sha256" \
+            gh release create "$TAG" "openGym-$VER.apk" "openGym-$VER.apk.sha256" "openGym-Wear-$VER.apk" \
               --title "openGym KC $VER" --notes "$NOTES" --target "$GITHUB_SHA"
           fi
