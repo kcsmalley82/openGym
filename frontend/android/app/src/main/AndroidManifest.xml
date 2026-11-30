@@ -61,6 +61,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="opengym" />
             </intent-filter>
+            <!-- opengymkc://localhost/strava: the way back from Strava's sign-in (lib/strava-local.js). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="opengymkc" />
+            </intent-filter>
         </activity>
 
         <!-- The home-screen icon (Settings → Look & Home → App icon, AppIconPlugin): the launcher
