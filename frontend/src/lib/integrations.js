@@ -151,7 +151,14 @@ export function cardState(id, ctx) {
       return mine.every(c => c.paused) ? { status: 'off', action: 'manage' } : { status: 'connected', action: 'manage' }
     }
     case 'strava': {
-      // Strava (#478): the server uploads, with the Strava app its admin registered.
+      // Strava (#478): the server uploads, with the Strava app its admin registered. A phone
+      // without a server uploads itself (lib/strava-local.js, ctx.stravaLocal).
+      if (ctx.mobile && !ctx.demo && !ctx.user) {
+        const l = ctx.stravaLocal
+        if (!l?.refresh) return { status: 'off', action: 'connect' }
+        if (l.last && l.last.ok === false) return { status: 'attention', action: 'manage' }
+        return { status: l.paused ? 'off' : 'connected', action: 'manage' }
+      }
       if (ctx.demo || !ctx.user) return { status: 'server', action: null }
       if (!(ctx.offered || []).includes('strava')) return ctx.admin ? { status: 'off', action: 'open' } : null
       const mine = (ctx.server?.connections || []).filter(c => c.provider === 'strava')

@@ -16,6 +16,7 @@ import { setOverlayBack } from '../lib/back.js'
 import { circuitUnitAt } from '../store/useCircuit.js'
 import { stationsOf } from '../lib/circuit.js'
 import { modeOf, fmtMetres } from '../lib/history.js'
+import { isRide, rideColour, carryNotes, splitNote, spotifySearchUrl, rideLeft, playlistUrl } from '../lib/ride.js'
 import Media, { Thumb } from './Media.jsx'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
@@ -154,6 +155,59 @@ function Result({ S, run, result, close }) {
   </div>
 }
 
+// "Hard · Yellow" from "Bike – Hard · Yellow": the step's own name says its level and colour.
+const levelOf = name => String(name).replace(/^.*?–\s*/, '')
+
+// A cycling class (lib/ride.js): the whole screen in the step's colour, the big clock, the
+// segment and its song (a tap opens it in Spotify), the next step and the time left in the ride.
+function RideRunning({ S, run, close }) {
+  const now = useNow(run.paused == null && !run.ended)
+  const step = runStep(run)
+  const c = useCircuit.getState()
+  if (!step) return null
+  const names = run.stations.map(st => nameOf(st.id))
+  const raw = run.stations.map(st => S.active?.entries?.[st.idx]?.target?.note)
+  const notes = carryNotes(raw)
+  const playlist = playlistUrl(raw)
+  const prep = step.k !== 'work'
+  const m = prep ? 0 : step.m
+  const { title, song } = splitNote(notes[m])
+  const next = nextWorkAfter(run.cfg, run.stations, run.i)
+  const url = spotifySearchUrl(song)
+  const left = leftOf(run, now)
+  const open = u => { try { window.open(u, '_blank', 'noopener,noreferrer') } catch { /* nothing to open with */ } }
+  return <div className={'cp-body cp-ride ride-' + rideColour(names[m]) + (prep ? ' is-prep' : '')}>
+    <div className="cp-top">
+      <button type="button" className="iconbtn" aria-label={t('Close')} onClick={close}><Icon name="chevronDown" /></button>
+      <span className="cp-top-t cp-num">{t('{0} left on the clock', fmtClock(rideLeft(run, now)))}</span>
+      <VoiceToggle />
+    </div>
+    <div className="ride-main" role="timer" aria-live="off">
+      <span className="ride-level">{run.paused != null ? t('Paused') : prep ? t('Get ready') : levelOf(names[m])}</span>
+      <span className="ride-time cp-num">{left != null ? fmtClock(left) : ''}</span>
+      {prep && <span className="ride-sub">{levelOf(names[m])}</span>}
+    </div>
+    <span className="vh" aria-live="polite">{prep ? t('Get ready') : levelOf(names[m])}</span>
+    {title && <div className="ride-seg">{title}</div>}
+    {song && <button type="button" className="ride-song" aria-label={song}
+      onClick={() => open(url)}>
+      <Icon name="play" /><span>{song}</span></button>}
+    {playlist && prep && <button type="button" className="ride-song" onClick={() => open(playlist)}>
+      <Icon name="play" /><span>Spotify playlist</span></button>}
+    {next && !prep && <div className="ride-next"><span className="cp-kicker">{t('Up next')}</span>
+      <span className={'ride-dot ride-' + rideColour(names[next.m])} aria-hidden="true" />
+      <span>{levelOf(names[next.m])}{next.sec ? ' · ' + fmtClock(next.sec) : ''}</span></div>}
+    <div className="cp-ctrl">
+      {run.paused != null
+        ? <button type="button" className="cp-side" onClick={() => c.resume()}><Icon name="play" /><span>{t('Resume')}</span></button>
+        : <button type="button" className="cp-side" onClick={() => c.pause()}><Icon name="pause" /><span>{t('Pause')}</span></button>}
+      <button type="button" className="cp-main" disabled={run.paused != null} onClick={() => c.skip()}>
+        <Icon name="skipForward" /><span>{t('Skip')}</span></button>
+      <button type="button" className="cp-side" onClick={() => c.stop()}><Icon name="xmark" /><span>{t('Stop the clock')}</span></button>
+    </div>
+  </div>
+}
+
 function Running({ S, run, close }) {
   const now = useNow(run.paused == null && !run.ended)
   const step = runStep(run)
@@ -257,7 +311,7 @@ export default function CircuitPlayer() {
   return <div ref={box} className="cp-screen" role="dialog" aria-modal="true" aria-label={t('Circuit timer')} tabIndex={-1}>
     {ask && run ? <Ask S={S} run={run} m={ask.m} />
       : result && run ? <Result S={S} run={run} result={result} close={close} />
-      : run && !run.ended ? <Running S={S} run={run} close={close} />
+      : run && !run.ended ? (isRide(run.stations.map(st => nameOf(st.id))) ? <RideRunning S={S} run={run} close={close} /> : <Running S={S} run={run} close={close} />)
       : <Ready S={S} close={close} />}
   </div>
 }
